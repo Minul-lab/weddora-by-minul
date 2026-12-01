@@ -1,4 +1,7 @@
+"use server";
+
 import type { ApplicationPayload } from "@/types";
+import { protectedMutation } from "@/lib/core/getsession";
 
 const BaseUrl =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -6,14 +9,7 @@ const BaseUrl =
   "http://localhost:8000";
 
 export const CreateApplication = async (data: ApplicationPayload) => {
-  const res = await fetch(`${BaseUrl}/applications`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
+  const res = await protectedMutation(`${BaseUrl}/applications`, "POST", data);
 
   const result = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -24,14 +20,10 @@ export const CreateApplication = async (data: ApplicationPayload) => {
 };
 
 export const getApplicationsByUserId = async (userId: string) => {
-  const res = await fetch(`${BaseUrl}/applications/user/${userId}`, {
-    method: "GET",
-    cache: "no-store",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+  const res = await protectedMutation(
+    `${BaseUrl}/applications/user/${userId}`,
+    "GET"
+  );
 
   if (!res.ok) {
     throw new Error("Failed to fetch applications");
@@ -40,14 +32,10 @@ export const getApplicationsByUserId = async (userId: string) => {
   return res.json();
 };
 export const getApplicationsByVendorId = async (vendorID: string) => {
-  const res = await fetch(`${BaseUrl}/applications/vendor/${vendorID}`, {
-    method: "GET",
-    cache: "no-store",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+  const res = await protectedMutation(
+    `${BaseUrl}/applications/vendor/${vendorID}`,
+    "GET"
+  );
 
   if (!res.ok) {
     throw new Error("Failed to fetch applications");
@@ -62,14 +50,11 @@ export const updateApplicationStatus = async (
   applicationId: string,
   status: ApplicationDecision
 ) => {
-  const res = await fetch(`${BaseUrl}/applications/${applicationId}/status`, {
-    method: "PATCH",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ status }),
-  });
+  const res = await protectedMutation(
+    `${BaseUrl}/applications/${applicationId}/status`,
+    "PATCH",
+    { status }
+  );
 
   const result = await res.json().catch(() => ({}));
   if (!res.ok) {

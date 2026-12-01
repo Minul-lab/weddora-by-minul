@@ -25,12 +25,15 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     }
 
     const routeRole = pathname.split("/")[2]
-    const userRole = session.user.role
+    const userRole = routeRole === "admin"
+      ? session.user.role
+      : session.user.accountType || session.user.role
+    const dashboardRole = session.user.accountType || (session.user.role === "admin" ? "admin" : "customer")
     if (
       (routeRole === "customer" || routeRole === "vendor" || routeRole === "admin") &&
       userRole !== routeRole
     ) {
-      router.replace(`/dashboard/${userRole || "customer"}`)
+      router.replace(`/dashboard/${dashboardRole}`)
     }
   }, [isPending, pathname, router, session?.user])
 

@@ -1,8 +1,10 @@
+"use server"
 import type {
   IService,
   ServiceFilters,
   ServicesResponse,
 } from "@/types";
+import { protectedMutation } from "../core/getsession";
 
 const BaseUrl =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -25,15 +27,13 @@ export const getServices = async (
   if (filters.location) {
     params.set("location", filters.location);
   }
-  if (filters.vendorId) {
-    params.set("vendorId", filters.vendorId);
-  }
-
   const queryString = params.toString();
-
-  const res = await fetch(
-    `${BaseUrl}/services${queryString ? `?${queryString}` : ""}`
-  );
+  const res = filters.vendorId
+    ? await protectedMutation(
+      `${BaseUrl}/services/vendor/${filters.vendorId}`,
+      "GET"
+    )
+    : await fetch(`${BaseUrl}/services${queryString ? `?${queryString}` : ""}`);
 
   const data = await res.json();
 
@@ -43,7 +43,7 @@ export const getServices = async (
 export const getServicesById = async (
   id: string
 ): Promise<IService> => {
-  const res = await fetch(`${BaseUrl}/services/${id}`);
+  const res = await protectedMutation(`${BaseUrl}/services/${id}`, "GET");
 
   if (!res.ok) {
     throw new Error("Failed to fetch service details");
@@ -61,8 +61,9 @@ export const getServiceCount = async (vendorId?: string): Promise<number> => {
     params.set("vendorId", vendorId);
   }
 
-  const res = await fetch(
-    `${BaseUrl}/services/count?${params.toString()}`
+  const res = await protectedMutation(
+    `${BaseUrl}/services/count?${params.toString()}`,
+    "GET"
   );
 
   if (!res.ok) {

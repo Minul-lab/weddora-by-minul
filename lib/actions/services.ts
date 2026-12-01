@@ -1,33 +1,32 @@
-import type { CreateServicePayload } from "@/types"
+
+
+"use server";
+
+import { protectedMutation } from "@/lib/core/getsession";
+import type { CreateServicePayload } from "@/types";
 
 const BaseUrl =
-  process.env.NEXT_PUBLIC_API_URL ||
   process.env.SERVER_DEFAULT_API ||
-  "http://localhost:8000"
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000";
 
 export const CreateServices = async (data: CreateServicePayload) => {
-  const res = await fetch(`${BaseUrl}/services`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(data),
-  })
+  const res = await protectedMutation(`${BaseUrl}/services`, "POST", data);
+
+  const result = await res.json();
 
   if (!res.ok) {
-    throw new Error("Failed to create service")
+    throw new Error("Failed to create service");
   }
 
-  return res.json()
-}
+  return {
+    success: true,
+    insertedId: String(result.insertedId),
+  };
+};
 
 export const DeleteService = async (jobId: string) => {
-  const res = await fetch(`${BaseUrl}/services/${jobId}`, {
-    method: "DELETE",
-    headers: {
-      "content-type": "application/json",
-    },
-  })
+  const res = await protectedMutation(`${BaseUrl}/services/${jobId}`, "DELETE")
 
   if (!res.ok) {
     throw new Error("Failed to delete service")

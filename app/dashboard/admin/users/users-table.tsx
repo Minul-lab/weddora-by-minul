@@ -25,6 +25,7 @@ type AdminUser = {
   name?: string | null
   email?: string | null
   role?: string | null
+  accountType?: string | null
   image?: string | null
   createdAt?: string | Date | null
   businessName?: string | null
@@ -39,6 +40,8 @@ type RoleFilter = "all" | "admin" | "customer" | "vendor"
 
 const getUserIsBlocked = (user: AdminUser) =>
   user.isBlocked === true || user.banned === true
+
+const getUserRole = (user: AdminUser) => user.accountType || user.role
 
 const formatDate = (value?: string | Date | null) => {
   if (!value) return "Not available"
@@ -109,8 +112,8 @@ export default function AdminUsersTable({
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
 
   const blockedCount = users.filter(getUserIsBlocked).length
-  const vendorCount = users.filter((user) => user.role === "vendor").length
-  const customerCount = users.filter((user) => user.role === "customer").length
+  const vendorCount = users.filter((user) => getUserRole(user) === "vendor").length
+  const customerCount = users.filter((user) => getUserRole(user) === "customer").length
 
   const visibleUsers = useMemo(() => {
     const search = searchText.trim().toLowerCase()
@@ -119,7 +122,7 @@ export default function AdminUsersTable({
       const name = user.name?.toLowerCase() || ""
       const email = user.email?.toLowerCase() || ""
       const matchesSearch = !search || name.includes(search) || email.includes(search)
-      const matchesRole = roleFilter === "all" || user.role === roleFilter
+      const matchesRole = roleFilter === "all" || getUserRole(user) === roleFilter
 
       return matchesSearch && matchesRole
     })
@@ -239,7 +242,7 @@ export default function AdminUsersTable({
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4"><RoleBadge role={user.role} /></td>
+                        <td className="px-5 py-4"><RoleBadge role={getUserRole(user)} /></td>
                         <td className="px-5 py-4 text-[#6F8778]">{formatDate(user.createdAt)}</td>
                         <td className="px-5 py-4">
                           <span className={`inline-flex items-center gap-2 text-xs font-semibold ${blocked ? "text-[#A4473B]" : "text-[#477454]"}`}>

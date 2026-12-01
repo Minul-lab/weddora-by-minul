@@ -37,7 +37,7 @@ export default function BookingForm({
     }
 
     // 2. Only customers can book
-    if (session.user.role !== "customer") {
+    if ((session.user.accountType || session.user.role) !== "customer") {
       toast.add({
         type: "error",
         title: "Access denied",
@@ -199,7 +199,7 @@ export default function BookingForm({
           <Button
             type="submit"
             disabled={
-              isSubmitting || !session?.user || session.user.role !== "customer"
+              isSubmitting || !session?.user || (session.user.accountType || session.user.role) !== "customer"
             }
             className="h-12 w-full rounded-xl bg-[#C6A15B] text-base font-bold text-[#123D30] hover:bg-[#b9914c] disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -209,7 +209,7 @@ export default function BookingForm({
               ? "Sending request..."
               : !session?.user
                 ? "Login to Book"
-                : session.user.role !== "customer"
+                : (session.user.accountType || session.user.role) !== "customer"
                   ? "Customers Only"
                   : "Send Booking Request"}
           </Button>

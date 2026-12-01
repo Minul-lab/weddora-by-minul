@@ -39,7 +39,7 @@ export default function SignUpPage() {
         name: fullName,
         email,
         password,
-        role:role,
+        accountType: role,
       })
 
       if (error) {

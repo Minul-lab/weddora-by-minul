@@ -121,7 +121,7 @@ const menuItemsByRole: Record<DashboardRole, MenuItem[]> = {
 const DashboardSidebar = () => {
   const { data: session, isPending } = authClient.useSession()
 
-  const userRole = session?.user?.role
+  const userRole = session?.user?.accountType || session?.user?.role
 
   const role: DashboardRole =
     userRole === "vendor" || userRole === "admin" ? userRole : "customer"

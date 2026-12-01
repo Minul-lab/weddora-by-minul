@@ -85,7 +85,7 @@ function useDashboardApplications(role: DashboardRole) {
   } | null>(null)
 
   useEffect(() => {
-    if (isSessionPending || !userId || session?.user?.role !== role) return
+    if (isSessionPending || !userId || (session?.user?.accountType || session?.user?.role) !== role) return
 
     let active = true
 
@@ -114,7 +114,7 @@ function useDashboardApplications(role: DashboardRole) {
 
     void load()
     return () => { active = false }
-  }, [isSessionPending, role, session?.user?.role, userId])
+  }, [isSessionPending, role, session?.user?.accountType, session?.user?.role, userId])
 
   const isCurrentUser = result?.userId === userId
   const applications = isCurrentUser ? result.applications : []
@@ -132,7 +132,7 @@ function useDashboardApplications(role: DashboardRole) {
   return {
     applications,
     setApplications,
-    loading: isSessionPending || (Boolean(userId) && session?.user?.role === role && !isCurrentUser),
+    loading: isSessionPending || (Boolean(userId) && (session?.user?.accountType || session?.user?.role) === role && !isCurrentUser),
     error: isCurrentUser ? result.error : "",
     session,
   }
@@ -253,7 +253,7 @@ function ApplicationsPanel({ role }: { role: DashboardRole }) {
     }
   }
 
-  if (!loading && session?.user?.role !== role) {
+  if (!loading && (session?.user?.accountType || session?.user?.role) !== role) {
     return <div className="rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">Sign in with a {role} account to view this page.</div>
   }
 
@@ -313,7 +313,7 @@ export function VendorOverview() {
   const [serviceError, setServiceError] = useState(false)
   const vendorId = session?.user?.id ?? ""
   useEffect(() => {
-    if (!vendorId || session?.user?.role !== "vendor") return
+    if (!vendorId || (session?.user?.accountType || session?.user?.role) !== "vendor") return
     let active = true
     getServices().then((response) => {
       const rows = Array.isArray(response) ? response : response.data ?? response.services ?? []
@@ -321,7 +321,7 @@ export function VendorOverview() {
       if (active) setServiceCount(own.length)
     }).catch(() => { if (active) setServiceError(true) })
     return () => { active = false }
-  }, [session?.user?.role, vendorId])
+  }, [session?.user?.accountType, session?.user?.role, vendorId])
   const pending = applications.filter((item) => (item.status || "pending").toLowerCase() === "pending").length
   const activeServices = serviceCount === null ? null : serviceCount
   return <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-5xl"><p className="text-xs font-bold tracking-[0.18em] text-[#A98542] uppercase">Vendor dashboard</p><h1 className="mt-2 text-3xl font-bold text-[#123D30]">Welcome back{session?.user?.name ? `, ${session.user.name}` : ""}</h1><p className="mt-2 text-[#6F8778]">Here’s what’s happening with your wedding services.</p><div className="mt-8 grid gap-4 sm:grid-cols-3"><MetricCard icon={ClipboardList} label="Booking requests" value={applicationLoading ? "—" : applications.length} detail="All requests sent to you" /><MetricCard icon={Clock3} label="Needs your attention" value={applicationLoading ? "—" : pending} detail="Pending requests" /><MetricCard icon={CheckCircle2} label="Your services" value={serviceError ? "—" : activeServices ?? "—"} detail="Services linked to your account" /></div><div className="mt-8 grid gap-4 sm:grid-cols-2"><Link href="/dashboard/vendor/bookings" className="group rounded-2xl border border-[#E5DED2] bg-white p-6 transition hover:border-[#C6A15B] hover:shadow-md"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F5F0E5] text-[#A98542]"><CalendarDays className="h-5 w-5" /></span><h2 className="mt-4 font-semibold text-[#123D30]">Review booking requests</h2><p className="mt-1 text-sm text-[#6F8778]">See the event details customers sent with their request.</p><span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#123D30]">Open requests <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span></Link><Link href="/dashboard/vendor/my-services" className="group rounded-2xl border border-[#E5DED2] bg-white p-6 transition hover:border-[#C6A15B] hover:shadow-md"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F5F0E5] text-[#A98542]"><UserRound className="h-5 w-5" /></span><h2 className="mt-4 font-semibold text-[#123D30]">Manage your services</h2><p className="mt-1 text-sm text-[#6F8778]">Keep your wedding service listings up to date.</p><span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#123D30]">View services <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span></Link></div></div></main>
@@ -333,7 +333,7 @@ export function ProfileSettingsPage({ role }: { role: DashboardRole }) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!session?.user || session.user.role !== role) return
+    if (!session?.user || (session.user.accountType || session.user.role) !== role) return
     const formData = new FormData(event.currentTarget)
     const name = String(formData.get("name") ?? "").trim()
     const image = String(formData.get("image") ?? "").trim()
@@ -350,6 +350,6 @@ export function ProfileSettingsPage({ role }: { role: DashboardRole }) {
   }
 
   if (isPending) return <main className="grid min-h-full place-items-center px-4 py-8 text-sm text-[#6F8778]">Loading profile…</main>
-  if (session?.user?.role !== role) return <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-3xl rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">Sign in with a {role} account to update this profile.</div></main>
+  if ((session?.user?.accountType || session?.user?.role) !== role) return <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-3xl rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">Sign in with a {role} account to update this profile.</div></main>
   return <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-3xl"><p className="text-xs font-bold tracking-[0.18em] text-[#A98542] uppercase">Account</p><h1 className="mt-2 text-3xl font-bold text-[#123D30]">Profile Settings</h1><p className="mt-2 text-[#6F8778]">Update the details people see when they connect with you.</p><form onSubmit={handleSubmit} className="mt-7 space-y-5 rounded-2xl border border-[#E5DED2] bg-white p-5 sm:p-7"><div><label htmlFor="profile-name" className="mb-2 block text-sm font-semibold text-[#123D30]">Name</label><Input id="profile-name" name="name" required defaultValue={session.user.name ?? ""} className="h-11 rounded-xl border-[#E5DED2]" /></div><div><label htmlFor="profile-email" className="mb-2 block text-sm font-semibold text-[#123D30]">Email</label><Input id="profile-email" type="email" value={session.user.email ?? ""} disabled className="h-11 rounded-xl border-[#E5DED2] bg-[#FAF8F2]" /><p className="mt-1 text-xs text-[#8C918A]">Email address is managed by your sign-in account.</p></div><div><label htmlFor="profile-image" className="mb-2 block text-sm font-semibold text-[#123D30]">Profile image URL</label><Input id="profile-image" name="image" type="url" defaultValue={session.user.image ?? ""} placeholder="https://example.com/your-photo.jpg" className="h-11 rounded-xl border-[#E5DED2]" /></div><Button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#123D30] px-5 text-white hover:bg-[#1C5140]">{saving ? "Saving…" : "Save profile"}</Button></form></div></main>
 }

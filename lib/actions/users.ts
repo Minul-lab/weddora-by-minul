@@ -1,3 +1,7 @@
+"use server";
+
+import { protectedMutation } from "@/lib/core/getsession";
+
 const BaseUrl =
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.SERVER_DEFAULT_API ||
@@ -5,11 +9,10 @@ const BaseUrl =
 
 
 export const updateUserRole = async (userId: string, newRole: string) => {
-  const res = await fetch(`${BaseUrl}/users/${userId}/role`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ role: newRole }),
-  });   
+  const res = await protectedMutation(
+    `${BaseUrl}/users/${userId}/role`,
+    "PATCH",
+    { role: newRole }
+  );
+  return res.json();
 }

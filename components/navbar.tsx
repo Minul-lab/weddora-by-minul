@@ -41,8 +41,9 @@ export default function Navbar() {
   const firstLetter = username?.charAt(0).toUpperCase() || "U"
 
   // Dynamic dashboard URL based on user role
-  const dashboardUrl = session?.user?.role
-    ? `/dashboard/${session.user.role}`
+  const dashboardRole = session?.user?.accountType || session?.user?.role
+  const dashboardUrl = dashboardRole
+    ? `/dashboard/${dashboardRole}`
     : null
 
   return (
