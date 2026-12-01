@@ -67,6 +67,7 @@ export type CreateServicePayload = {
   price: number
   location: string
   image: string
+  images?: string[]
   vendorId: string
   vendorEmail: string
   vendorName: string

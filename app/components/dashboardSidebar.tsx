@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import {
   Sidebar,
   SidebarContent,
@@ -134,6 +135,28 @@ const DashboardSidebar = () => {
     <Sidebar>
       <SidebarHeader>
         <h2 className="px-2 py-3 text-xl font-bold">Weddora</h2>
+        <div className="flex items-center gap-3 px-2 pb-4">
+          {session?.user.image ? (
+            <Image
+              src={session.user.image}
+              alt={session.user.name || "Your profile"}
+              width={40}
+              height={40}
+              unoptimized
+              className="h-10 w-10 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C6A15B] font-bold text-[#123D30]">
+              {session?.user.name?.charAt(0).toUpperCase() || "U"}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-[#123D30]">
+              {session?.user.name || "My Account"}
+            </p>
+            <p className="text-xs capitalize text-[#6F8778]">{role}</p>
+          </div>
+        </div>
       </SidebarHeader>
 
       <SidebarContent>

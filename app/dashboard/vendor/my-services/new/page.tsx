@@ -25,6 +25,8 @@ import { CreateServices } from "@/lib/actions/services"
 import type { ServiceFormValues } from "@/types"
 import { getServiceCount } from "@/lib/api/services"
 import { getPremiumUserById } from "@/lib/actions/userPremium"
+import ImageFileInput from "@/components/image-file-input"
+import { uploadImage } from "@/lib/upload-image"
 
 // Validation schema
 
@@ -54,13 +56,13 @@ const serviceSchema = yup.object({
 
   image: yup
     .string()
-    .required("Image URL is required")
-    .url("Please enter a valid image URL"),
+    .required("Please choose a service image"),
 })
 
 export default function AddServicePage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState("")
+  const [imageFile, setImageFile] = useState<File | null>(null)
 
   const router = useRouter()
   const { data: session, isPending: isSessionPending } = authClient.useSession()
@@ -69,6 +71,7 @@ export default function AddServicePage() {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors },
   } = useForm<ServiceFormValues>({
     resolver: yupResolver(serviceSchema),
@@ -105,9 +108,18 @@ export default function AddServicePage() {
         return
       }
 
+      if (!imageFile) {
+        setSubmitError("Please choose a service image.")
+        return
+      }
+
+      const imageUrl = await uploadImage(imageFile)
+
       // Otherwise, create the service
       const result = await CreateServices({
         ...data,
+        image: imageUrl,
+        images: [imageUrl],
         vendorId: session.user.id,
         vendorEmail: session.user.email,
         vendorName: session.user.name,
@@ -122,7 +134,7 @@ export default function AddServicePage() {
       router.refresh()
     } catch (error) {
       console.error("Error creating service:", error)
-      setSubmitError("Unable to publish the service. Please try again.")
+      setSubmitError(error instanceof Error ? error.message : "Unable to publish the service. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
@@ -293,20 +305,21 @@ export default function AddServicePage() {
               )}
             </div>
 
-            {/* Image URL */}
+            {/* Service image */}
             <div>
               <Label
                 htmlFor="image"
                 className="mb-2 block text-sm font-medium text-[#123D30]"
               >
-                Service Image URL
+                Service Image
               </Label>
 
-              <Input
+              <ImageFileInput
                 id="image"
-                {...register("image")}
-                placeholder="https://example.com/image.jpg"
-                className="w-full rounded-2xl border border-[#E5DED2] bg-[#FAF8F2] px-4 py-3 text-[15px] text-[#302D29] transition placeholder:text-[#A9A29A] focus:border-[#123D30] focus:bg-white focus:ring-2 focus:ring-[#123D30]/10"
+                onChange={(file) => {
+                  setImageFile(file)
+                  setValue("image", file?.name ?? "", { shouldValidate: true })
+                }}
               />
 
               {errors.image && (
@@ -315,10 +328,6 @@ export default function AddServicePage() {
                 </p>
               )}
 
-              <p className="mt-2 text-sm text-[#6F8778]">
-                For now, enter the image URL manually. Image upload via ImgBB
-                will be enabled later.
-              </p>
             </div>
 
             {submitError && (

@@ -5,6 +5,8 @@ import Link from "next/link"
 import { FiEye, FiEyeOff } from "react-icons/fi"
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
+import ImageFileInput from "@/components/image-file-input"
+import { uploadImage } from "@/lib/upload-image"
 
 export default function SignUpPage() {
   const router = useRouter()
@@ -12,6 +14,8 @@ export default function SignUpPage() {
   const [role, setRole] = useState<"vendor" | "customer">("customer")
   const [showPassword, setShowPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,6 +39,7 @@ export default function SignUpPage() {
     }
 
     try {
+      setIsSubmitting(true)
       const { error } = await authClient.signUp.email({
         name: fullName,
         email,
@@ -47,10 +52,22 @@ export default function SignUpPage() {
         return
       }
 
+      if (imageFile) {
+        const imageUrl = await uploadImage(imageFile)
+        const profileResult = await authClient.updateUser({ image: imageUrl })
+
+        if (profileResult.error) {
+          setErrorMessage("Your account was created, but the profile image could not be saved.")
+          return
+        }
+      }
+
       router.push("/")
       router.refresh()
-    } catch {
-      setErrorMessage("Something went wrong. Please try again.")
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.")
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -101,6 +118,16 @@ export default function SignUpPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <input type="hidden" name="role" value={role} />
+
+          <div>
+            <label
+              htmlFor="profileImage"
+              className="mb-2 block text-sm font-bold text-[#123D30]"
+            >
+              Profile Image (optional)
+            </label>
+            <ImageFileInput id="profileImage" onChange={setImageFile} />
+          </div>
 
           <div>
             <label
@@ -179,9 +206,10 @@ export default function SignUpPage() {
 
           <button
             type="submit"
+            disabled={isSubmitting}
             className="min-h-14 w-full rounded-2xl bg-[#123D30] px-4 text-lg font-bold text-white shadow-md transition-colors hover:bg-[#1C5140] focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:outline-none"
           >
-            Create Account
+            {isSubmitting ? "Creating account..." : "Create Account"}
           </button>
         </form>
 

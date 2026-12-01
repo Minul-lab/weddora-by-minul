@@ -22,6 +22,8 @@ import { getServices } from "@/lib/api/services"
 import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import ImageFileInput from "@/components/image-file-input"
+import { uploadImage } from "@/lib/upload-image"
 
 type Application = {
   _id?: string | { $oid?: string }
@@ -330,26 +332,119 @@ export function VendorOverview() {
 export function ProfileSettingsPage({ role }: { role: DashboardRole }) {
   const { data: session, isPending } = authClient.useSession()
   const [saving, setSaving] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!session?.user || (session.user.accountType || session.user.role) !== role) return
     const formData = new FormData(event.currentTarget)
     const name = String(formData.get("name") ?? "").trim()
-    const image = String(formData.get("image") ?? "").trim()
+
     setSaving(true)
     try {
-      const result = await authClient.updateUser({ name: name.trim(), image: image.trim() || null })
+      const image = imageFile ? await uploadImage(imageFile) : session.user.image
+      const result = await authClient.updateUser({ name: name.trim(), image })
       if (result.error) throw new Error(result.error.message || "Profile update failed")
-      toast.add({ type: "success", title: "Profile updated", description: "Your profile details have been saved." })
+      toast.add({
+        type: "success",
+        title: "Profile updated",
+        description: "Your profile details have been saved.",
+      })
     } catch (error) {
-      toast.add({ type: "error", title: "Could not update profile", description: error instanceof Error ? error.message : "Please try again." })
+      toast.add({
+        type: "error",
+        title: "Could not update profile",
+        description: error instanceof Error ? error.message : "Please try again.",
+      })
     } finally {
       setSaving(false)
     }
   }
 
-  if (isPending) return <main className="grid min-h-full place-items-center px-4 py-8 text-sm text-[#6F8778]">Loading profile…</main>
-  if ((session?.user?.accountType || session?.user?.role) !== role) return <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-3xl rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">Sign in with a {role} account to update this profile.</div></main>
-  return <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8"><div className="mx-auto max-w-3xl"><p className="text-xs font-bold tracking-[0.18em] text-[#A98542] uppercase">Account</p><h1 className="mt-2 text-3xl font-bold text-[#123D30]">Profile Settings</h1><p className="mt-2 text-[#6F8778]">Update the details people see when they connect with you.</p><form onSubmit={handleSubmit} className="mt-7 space-y-5 rounded-2xl border border-[#E5DED2] bg-white p-5 sm:p-7"><div><label htmlFor="profile-name" className="mb-2 block text-sm font-semibold text-[#123D30]">Name</label><Input id="profile-name" name="name" required defaultValue={session.user.name ?? ""} className="h-11 rounded-xl border-[#E5DED2]" /></div><div><label htmlFor="profile-email" className="mb-2 block text-sm font-semibold text-[#123D30]">Email</label><Input id="profile-email" type="email" value={session.user.email ?? ""} disabled className="h-11 rounded-xl border-[#E5DED2] bg-[#FAF8F2]" /><p className="mt-1 text-xs text-[#8C918A]">Email address is managed by your sign-in account.</p></div><div><label htmlFor="profile-image" className="mb-2 block text-sm font-semibold text-[#123D30]">Profile image URL</label><Input id="profile-image" name="image" type="url" defaultValue={session.user.image ?? ""} placeholder="https://example.com/your-photo.jpg" className="h-11 rounded-xl border-[#E5DED2]" /></div><Button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#123D30] px-5 text-white hover:bg-[#1C5140]">{saving ? "Saving…" : "Save profile"}</Button></form></div></main>
+  if (isPending) {
+    return (
+      <main className="grid min-h-full place-items-center px-4 py-8 text-sm text-[#6F8778]">
+        Loading profile…
+      </main>
+    )
+  }
+
+  if ((session?.user?.accountType || session?.user?.role) !== role) {
+    return (
+      <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">
+          Sign in with a {role} account to update this profile.
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl">
+        <p className="text-xs font-bold tracking-[0.18em] text-[#A98542] uppercase">
+          Account
+        </p>
+        <h1 className="mt-2 text-3xl font-bold text-[#123D30]">
+          Profile Settings
+        </h1>
+        <p className="mt-2 text-[#6F8778]">
+          Update the details people see when they connect with you.
+        </p>
+
+        <form
+          onSubmit={handleSubmit}
+          className="mt-7 space-y-5 rounded-2xl border border-[#E5DED2] bg-white p-5 sm:p-7"
+        >
+          <div>
+            <label htmlFor="profile-name" className="mb-2 block text-sm font-semibold text-[#123D30]">
+              Name
+            </label>
+            <Input
+              id="profile-name"
+              name="name"
+              required
+              defaultValue={session.user.name ?? ""}
+              className="h-11 rounded-xl border-[#E5DED2]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="profile-email" className="mb-2 block text-sm font-semibold text-[#123D30]">
+              Email
+            </label>
+            <Input
+              id="profile-email"
+              type="email"
+              value={session.user.email ?? ""}
+              disabled
+              className="h-11 rounded-xl border-[#E5DED2] bg-[#FAF8F2]"
+            />
+            <p className="mt-1 text-xs text-[#8C918A]">
+              Email address is managed by your sign-in account.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="profile-image" className="mb-2 block text-sm font-semibold text-[#123D30]">
+              Profile Image
+            </label>
+            <ImageFileInput
+              id="profile-image"
+              currentImage={session.user.image}
+              onChange={setImageFile}
+            />
+          </div>
+
+          <Button
+            type="submit"
+            disabled={saving}
+            className="h-11 rounded-xl bg-[#123D30] px-5 text-white hover:bg-[#1C5140]"
+          >
+            {saving ? "Saving…" : "Save profile"}
+          </Button>
+        </form>
+      </div>
+    </main>
+  )
 }
