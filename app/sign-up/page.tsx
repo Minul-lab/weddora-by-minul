@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react"
 import Link from "next/link"
 import { FiEye, FiEyeOff } from "react-icons/fi"
+import { FcGoogle } from "react-icons/fc"
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 import ImageFileInput from "@/components/image-file-input"
@@ -16,6 +17,27 @@ export default function SignUpPage() {
   const [errorMessage, setErrorMessage] = useState("")
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false)
+
+  async function handleGoogleSignIn() {
+    setErrorMessage("")
+    setIsGoogleSubmitting(true)
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      })
+
+      if (error) {
+        setErrorMessage(error.message || "Unable to sign in with Google.")
+      }
+    } catch {
+      setErrorMessage("Something went wrong with Google sign-in.")
+    } finally {
+      setIsGoogleSubmitting(false)
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -207,7 +229,7 @@ export default function SignUpPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isGoogleSubmitting}
             className="min-h-14 w-full rounded-2xl bg-[#123D30] px-4 text-lg font-bold text-white shadow-md transition-colors hover:bg-[#1C5140] focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             {isSubmitting ? "Creating account..." : "Create Account"}
@@ -224,11 +246,14 @@ export default function SignUpPage() {
 
         <button
           type="button"
-          className="flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-[#E5DED2] bg-white px-4 text-[17px] font-bold text-[#302D29] transition-colors hover:bg-[#FAF8F2] focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:outline-none"
+          disabled={isGoogleSubmitting || isSubmitting}
+          className="flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-[#E5DED2] bg-white px-4 text-[17px] font-bold text-[#302D29] transition-colors hover:bg-[#FAF8F2] focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           onClick={handleGoogleSignIn}
         >
-          <span className="text-[22px] leading-none font-black">G</span>
-          Continue with Google
+          <FcGoogle aria-hidden="true" className="h-5 w-5" />
+          {isGoogleSubmitting
+            ? "Connecting to Google..."
+            : "Continue with Google"}
         </button>
 
         <p className="mt-7 text-center text-[15px] text-[#6F8778]">

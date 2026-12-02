@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { getServices } from "@/lib/api/services"
 import type { BrowseService } from "@/types"
+import HowItWorks from "@/app/how-it-works"
 
 const categories = [
   { name: "Photography & Videography", short: "Photography", icon: Camera },
@@ -249,6 +250,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <HowItWorks />
 
       <section className="bg-[#123D30] px-5 py-16 text-center sm:px-8 sm:py-20">
         <p className="text-xs font-bold tracking-[0.2em] text-[#D6B771] uppercase">Let the good part begin</p>
