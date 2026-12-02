@@ -34,7 +34,7 @@ const response = await getServices({
         </div>
 
         {/* Listings Header */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-[#123D30]">
             Your Listings
           </h2>

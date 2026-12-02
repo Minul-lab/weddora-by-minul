@@ -191,7 +191,7 @@ const ServiceDetailPage = async ({ params }: ServiceDetailPageProps) => {
 
             <section
               aria-label="Service details"
-              className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3"
+              className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
               <div className="rounded-2xl border border-[#E5DED2] bg-white p-5">
                 <Wallet aria-hidden="true" className="h-5 w-5 text-[#C6A15B]" />

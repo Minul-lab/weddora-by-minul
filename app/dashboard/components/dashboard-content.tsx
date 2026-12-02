@@ -415,7 +415,10 @@ export function ProfileSettingsPage({ role }: { role: DashboardRole }) {
     )
   }
 
-  if ((session?.user?.accountType || session?.user?.role) !== role) {
+  if (
+    !session?.user ||
+    (session.user.accountType || session.user.role) !== role
+  ) {
     return (
       <main className="min-h-full px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">
