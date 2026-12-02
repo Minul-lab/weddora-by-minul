@@ -12,6 +12,9 @@ export const authClient = createAuthClient({
         accountType: {
           type: "string",
         },
+        isBlocked: {
+          type: "boolean",
+        },
       },
     }),
     

@@ -63,3 +63,17 @@ export const updateApplicationStatus = async (
 
   return result;
 };
+
+export const cancelApplication = async (applicationId: string) => {
+  const res = await protectedMutation(
+    `${BaseUrl}/applications/${applicationId}/cancel`,
+    "PATCH"
+  );
+
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(result.message || "Failed to cancel booking request");
+  }
+
+  return result;
+};

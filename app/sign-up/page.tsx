@@ -45,6 +45,7 @@ export default function SignUpPage() {
         email,
         password,
         accountType: role,
+        isBlocked: false,
       })
 
       if (error) {
@@ -224,6 +225,7 @@ export default function SignUpPage() {
         <button
           type="button"
           className="flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-[#E5DED2] bg-white px-4 text-[17px] font-bold text-[#302D29] transition-colors hover:bg-[#FAF8F2] focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:outline-none"
+          onClick={handleGoogleSignIn}
         >
           <span className="text-[22px] leading-none font-black">G</span>
           Continue with Google

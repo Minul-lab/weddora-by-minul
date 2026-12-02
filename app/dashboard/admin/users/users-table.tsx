@@ -12,6 +12,8 @@ import {
   UsersRound,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
+import { toast } from "@/components/ui/toast"
+import { updateUserBlockedStatus } from "@/lib/actions/admin"
 import {
   Sheet,
   SheetContent,
@@ -110,15 +112,44 @@ export default function AdminUsersTable({
   const [searchText, setSearchText] = useState("")
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all")
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
+  const [userList, setUserList] = useState(users)
+  const [updatingUserId, setUpdatingUserId] = useState("")
 
-  const blockedCount = users.filter(getUserIsBlocked).length
-  const vendorCount = users.filter((user) => getUserRole(user) === "vendor").length
-  const customerCount = users.filter((user) => getUserRole(user) === "customer").length
+  const blockedCount = userList.filter(getUserIsBlocked).length
+  const vendorCount = userList.filter((user) => getUserRole(user) === "vendor").length
+  const customerCount = userList.filter((user) => getUserRole(user) === "customer").length
+
+  const toggleBlock = async (user: AdminUser) => {
+    const isBlocked = !getUserIsBlocked(user)
+    setUpdatingUserId(user.id)
+
+    try {
+      await updateUserBlockedStatus(user.id, isBlocked)
+      const updatedUser = { ...user, isBlocked, banned: isBlocked }
+      setUserList((current) =>
+        current.map((item) => item.id === user.id ? updatedUser : item)
+      )
+      if (selectedUser?.id === user.id) setSelectedUser(updatedUser)
+      toast.add({
+        type: "success",
+        title: isBlocked ? "User blocked" : "User unblocked",
+        description: `${user.name || user.email || "The account"} was updated.`,
+      })
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Could not update user",
+        description: error instanceof Error ? error.message : "Please try again.",
+      })
+    } finally {
+      setUpdatingUserId("")
+    }
+  }
 
   const visibleUsers = useMemo(() => {
     const search = searchText.trim().toLowerCase()
 
-    return users.filter((user) => {
+    return userList.filter((user) => {
       const name = user.name?.toLowerCase() || ""
       const email = user.email?.toLowerCase() || ""
       const matchesSearch = !search || name.includes(search) || email.includes(search)
@@ -126,7 +157,7 @@ export default function AdminUsersTable({
 
       return matchesSearch && matchesRole
     })
-  }, [users, searchText, roleFilter])
+  }, [userList, searchText, roleFilter])
 
   return (
     <main className="min-h-full bg-[#FAF8F2] px-4 py-8 sm:px-6 lg:px-8">
@@ -163,7 +194,7 @@ export default function AdminUsersTable({
           <div className="flex flex-col gap-4 border-b border-[#E5DED2] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div>
               <h2 className="font-semibold text-[#123D30]">Registered accounts</h2>
-              <p className="mt-1 text-xs text-[#8C918A]">Block and Unblock controls are display-only for now.</p>
+              <p className="mt-1 text-xs text-[#8C918A]">Blocked users cannot use protected account features.</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <label className="relative block sm:w-72">
@@ -262,11 +293,11 @@ export default function AdminUsersTable({
                             </button>
                             <button
                               type="button"
-                              disabled
-                              title="User blocking is not connected yet"
-                              className="inline-flex h-9 min-w-24 items-center justify-center rounded-lg bg-[#F0EFEB] px-3 text-xs font-semibold text-[#77776F] disabled:cursor-not-allowed disabled:opacity-80"
+                              disabled={updatingUserId === user.id}
+                              onClick={() => void toggleBlock(user)}
+                              className={`inline-flex h-9 min-w-24 items-center justify-center rounded-lg px-3 text-xs font-semibold disabled:cursor-wait disabled:opacity-60 ${blocked ? "border border-[#D5E4D9] bg-[#E8F0EB] text-[#315E45]" : "bg-[#F8E9E6] text-[#A4473B]"}`}
                             >
-                              {blocked ? "Unblock" : "Block user"}
+                              {updatingUserId === user.id ? "Saving…" : blocked ? "Unblock" : "Block user"}
                             </button>
                           </div>
                         </td>
@@ -316,7 +347,7 @@ export default function AdminUsersTable({
                     {getUserIsBlocked(selectedUser) ? "Blocked" : "Active"}
                   </p>
                 </div>
-                <p className="text-xs leading-5 text-[#8C918A]">Block and Unblock are shown for the admin workflow, but aren&apos;t connected yet.</p>
+                <p className="text-xs leading-5 text-[#8C918A]">Blocked accounts cannot use protected platform features.</p>
               </div>
             </>
           )}

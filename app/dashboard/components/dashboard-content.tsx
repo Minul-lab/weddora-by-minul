@@ -11,7 +11,11 @@ import {
   MapPin,
   UserRound,
 } from "lucide-react"
-import { updateApplicationStatus, type ApplicationDecision } from "@/lib/actions/application"
+import {
+  cancelApplication,
+  updateApplicationStatus,
+  type ApplicationDecision,
+} from "@/lib/actions/application"
 import type { LucideIcon } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import {
@@ -161,11 +165,13 @@ function ApplicationCard({
   role,
   isUpdating,
   onDecision,
+  onCancel,
 }: {
   application: Application
   role: DashboardRole
   isUpdating: boolean
   onDecision: (application: Application, status: ApplicationDecision) => void
+  onCancel: (application: Application) => void
 }) {
   const otherParty = role === "vendor"
     ? application.customerName || application.userName || application.userEmail || "Customer"
@@ -220,6 +226,18 @@ function ApplicationCard({
           </button>
         </div>
       )}
+      {role === "customer" && (application.status || "pending").toLowerCase() === "pending" && (
+        <div className="mt-5 flex justify-end border-t border-[#E5DED2] pt-4">
+          <button
+            type="button"
+            disabled={isUpdating}
+            onClick={() => onCancel(application)}
+            className="inline-flex min-h-10 items-center rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+          >
+            {isUpdating ? "Cancelling…" : "Cancel request"}
+          </button>
+        </div>
+      )}
     </article>
   )
 }
@@ -255,6 +273,34 @@ function ApplicationsPanel({ role }: { role: DashboardRole }) {
     }
   }
 
+  const cancelBooking = async (application: Application) => {
+    const applicationId = idOf(application._id) || application.id || ""
+    if (!applicationId || (application.status || "pending").toLowerCase() !== "pending") return
+
+    setUpdatingId(applicationId)
+    try {
+      await cancelApplication(applicationId)
+      setApplications((current) => current.map((item) =>
+        (idOf(item._id) || item.id) === applicationId
+          ? { ...item, status: "cancelled" }
+          : item
+      ))
+      toast.add({
+        type: "success",
+        title: "Booking request cancelled",
+        description: `Your request for ${application.serviceName || "this service"} was cancelled.`,
+      })
+    } catch (cancelError) {
+      toast.add({
+        type: "error",
+        title: "Could not cancel request",
+        description: cancelError instanceof Error ? cancelError.message : "Please refresh and try again.",
+      })
+    } finally {
+      setUpdatingId("")
+    }
+  }
+
   if (!loading && (session?.user?.accountType || session?.user?.role) !== role) {
     return <div className="rounded-2xl border border-[#E5DED2] bg-white p-8 text-center text-[#6F8778]">Sign in with a {role} account to view this page.</div>
   }
@@ -276,7 +322,7 @@ function ApplicationsPanel({ role }: { role: DashboardRole }) {
       ) : applications.length ? (
         <div className="grid gap-4">{applications.map((application, index) => {
           const applicationId = idOf(application._id) || application.id || ""
-          return <ApplicationCard key={applicationId || `${application.serviceId}-${index}`} application={application} role={role} isUpdating={updatingId === applicationId} onDecision={decideApplication} />
+          return <ApplicationCard key={applicationId || `${application.serviceId}-${index}`} application={application} role={role} isUpdating={updatingId === applicationId} onDecision={decideApplication} onCancel={cancelBooking} />
         })}</div>
       ) : (
         <div className="rounded-2xl border border-dashed border-[#D9CFBC] bg-white px-6 py-14 text-center">
