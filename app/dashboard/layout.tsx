@@ -65,7 +65,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     <SidebarProvider className="h-[calc(100svh_-_var(--navbar-height))] min-h-0">
       <DashBoardSidebar />
 
-      <SidebarInset className="overflow-y-auto bg-[#FAF8F2]">
+      <SidebarInset className="overflow-y-auto bg-[#FAF8F2] text-[#302D29] [--background:#FAF8F2] [--foreground:#302D29] [--card-foreground:#302D29] [--popover-foreground:#302D29] [--muted-foreground:#6F8778]">
         <div className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[#E5DED2] bg-[#FAF8F2] px-4 py-2">
           <SidebarTrigger />
         </div>

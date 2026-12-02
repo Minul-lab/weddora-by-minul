@@ -38,6 +38,7 @@ export type ServiceDetail = IService & {
   vendorName?: string
   businessName?: string
   vendor?: VendorSummary | null
+  vendorPremium?: boolean
 }
 
 export type BrowseService = IService & {

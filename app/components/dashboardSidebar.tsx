@@ -1,6 +1,8 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
+import { Crown } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -13,6 +15,7 @@ import {
 } from "@/components/ui/sidebar"
 
 import { authClient } from "@/lib/auth-client"
+import { getPremiumUserById } from "@/lib/actions/userPremium"
 
 import {
   LayoutDashboard,
@@ -121,11 +124,35 @@ const menuItemsByRole: Record<DashboardRole, MenuItem[]> = {
 
 const DashboardSidebar = () => {
   const { data: session, isPending } = authClient.useSession()
+  const [isPremium, setIsPremium] = useState(false)
 
   const userRole = session?.user?.accountType || session?.user?.role
+  const userId = session?.user?.id || ""
 
   const role: DashboardRole =
     userRole === "vendor" || userRole === "admin" ? userRole : "customer"
+
+  useEffect(() => {
+    if (role !== "vendor" || !userId) {
+      setIsPremium(false)
+      return
+    }
+
+    let isCurrent = true
+    getPremiumUserById(userId)
+      .then((user) => {
+        if (isCurrent) {
+          setIsPremium(user.premium || user.subscriptionPlan === "premium")
+        }
+      })
+      .catch(() => {
+        if (isCurrent) setIsPremium(false)
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [role, userId])
 
   if (isPending) {
     return <div>Loading...</div>
@@ -151,10 +178,15 @@ const DashboardSidebar = () => {
             </span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#123D30]">
+            <p className="truncate text-sm font-semibold text-white">
               {session?.user.name || "My Account"}
             </p>
-            <p className="text-xs capitalize text-[#6F8778]">{role}</p>
+            <p className="text-xs capitalize text-white/70">{role}</p>
+            {role === "vendor" && isPremium && (
+              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#C6A15B] px-2 py-0.5 text-[11px] font-semibold text-[#123D30]">
+                <Crown className="h-3 w-3" aria-hidden="true" /> Premium vendor
+              </span>
+            )}
           </div>
         </div>
       </SidebarHeader>

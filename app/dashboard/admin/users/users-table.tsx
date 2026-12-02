@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import {
   CalendarDays,
+  Crown,
   Eye,
   Mail,
   Search,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { toast } from "@/components/ui/toast"
-import { updateUserBlockedStatus } from "@/lib/actions/admin"
+import { updateUserBlockedStatus, updateUserSubscriptionPlan } from "@/lib/actions/admin"
 import {
   Sheet,
   SheetContent,
@@ -32,6 +33,7 @@ type AdminUser = {
   createdAt?: string | Date | null
   businessName?: string | null
   subscriptionPlan?: string | null
+  premium?: boolean | null
   isBlocked?: boolean | null
   banned?: boolean | null
   banReason?: string | null
@@ -44,6 +46,8 @@ const getUserIsBlocked = (user: AdminUser) =>
   user.isBlocked === true || user.banned === true
 
 const getUserRole = (user: AdminUser) => user.accountType || user.role
+const getUserPlan = (user: AdminUser) =>
+  (user.subscriptionPlan || (user.premium ? "premium" : "free")).toLowerCase()
 
 const formatDate = (value?: string | Date | null) => {
   if (!value) return "Not available"
@@ -139,6 +143,37 @@ export default function AdminUsersTable({
       toast.add({
         type: "error",
         title: "Could not update user",
+        description: error instanceof Error ? error.message : "Please try again.",
+      })
+    } finally {
+      setUpdatingUserId("")
+    }
+  }
+
+  const togglePremium = async (user: AdminUser) => {
+    const subscriptionPlan = getUserPlan(user) === "premium" ? "free" : "premium"
+    setUpdatingUserId(user.id)
+
+    try {
+      await updateUserSubscriptionPlan(user.id, subscriptionPlan)
+      const updatedUser = {
+        ...user,
+        subscriptionPlan,
+        premium: subscriptionPlan === "premium",
+      }
+      setUserList((current) =>
+        current.map((item) => item.id === user.id ? updatedUser : item)
+      )
+      setSelectedUser(updatedUser)
+      toast.add({
+        type: "success",
+        title: "Vendor plan updated",
+        description: `${user.name || user.email || "The vendor"} is now on the ${subscriptionPlan} plan.`,
+      })
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Could not update vendor plan",
         description: error instanceof Error ? error.message : "Please try again.",
       })
     } finally {
@@ -326,7 +361,7 @@ export default function AdminUsersTable({
                   </span>
                   <div className="min-w-0">
                     <h2 className="truncate font-semibold text-[#123D30]">{selectedUser.name || "Name not provided"}</h2>
-                    <div className="mt-1"><RoleBadge role={selectedUser.role} /></div>
+                    <div className="mt-1"><RoleBadge role={getUserRole(selectedUser)} /></div>
                   </div>
                 </div>
                 <div className="space-y-3 rounded-2xl border border-[#E5DED2] bg-white p-4 text-sm">
@@ -334,11 +369,28 @@ export default function AdminUsersTable({
                   <p className="flex items-start gap-3 break-all text-[#52665A]"><UserRound className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A15B]" /><span><span className="block text-xs text-[#8C918A]">User ID</span>{selectedUser.id}</span></p>
                   <p className="flex items-start gap-3 text-[#52665A]"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A15B]" /><span><span className="block text-xs text-[#8C918A]">Joined</span>{formatDate(selectedUser.createdAt)}</span></p>
                 </div>
-                {selectedUser.role === "vendor" && (
+                {getUserRole(selectedUser) === "vendor" && (
                   <div className="space-y-3 rounded-2xl border border-[#E5DED2] bg-white p-4 text-sm">
                     <h3 className="font-semibold text-[#123D30]">Vendor information</h3>
                     <p className="text-[#52665A]"><span className="text-xs text-[#8C918A]">Business name</span><br />{selectedUser.businessName || "Not provided"}</p>
-                    <p className="text-[#52665A]"><span className="text-xs text-[#8C918A]">Subscription plan</span><br />{selectedUser.subscriptionPlan || "Free"}</p>
+                    <p className="text-[#52665A]"><span className="text-xs text-[#8C918A]">Subscription plan</span><br />{getUserPlan(selectedUser)}</p>
+                    {getUserPlan(selectedUser) === "premium" && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7EBD5] px-3 py-1.5 text-xs font-semibold text-[#7B5A1F]">
+                        <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Premium vendor
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={updatingUserId === selectedUser.id}
+                      onClick={() => void togglePremium(selectedUser)}
+                      className="block min-h-10 rounded-lg bg-[#123D30] px-4 text-xs font-semibold text-white disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {updatingUserId === selectedUser.id
+                        ? "Saving…"
+                        : getUserPlan(selectedUser) === "premium"
+                          ? "Set Free Plan"
+                          : "Make Premium"}
+                    </button>
                   </div>
                 )}
                 <div className="rounded-xl border border-[#E5DED2] bg-white px-4 py-3 text-sm">

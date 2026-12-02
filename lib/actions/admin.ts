@@ -47,3 +47,19 @@ export const updateUserBlockedStatus = async (id: string, isBlocked: boolean) =>
   if (!response.ok) throw new Error(result.message || "Could not update user status")
   return result
 }
+
+export const updateUserSubscriptionPlan = async (
+  id: string,
+  subscriptionPlan: "free" | "premium"
+) => {
+  const response = await protectedMutation(
+    `${BaseUrl}/users/${id}/subscription-plan`,
+    "PATCH",
+    { subscriptionPlan }
+  )
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(result.message || "Could not update subscription plan")
+  }
+  return result
+}

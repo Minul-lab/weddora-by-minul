@@ -171,6 +171,12 @@ const ServiceDetailPage = async ({ params }: ServiceDetailPageProps) => {
                   />
                   {vendorName}
                 </span>
+                {service.vendorPremium && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F7EBD5] px-3 py-1 text-xs font-semibold text-[#7B5A1F]">
+                    <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
+                    Premium vendor
+                  </span>
+                )}
               </div>
             </div>
 
