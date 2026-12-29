@@ -13,7 +13,9 @@
 \</p>
 
 ---
-
+## Demo Credentials 
+Admin Email: theadmin@gmail.com
+Admin Password: 12TheAdmin34
 ## ✨ About Weddora
 
 **Weddora** is a full-stack wedding service marketplace designed to make wedding planning easier, more organized, and more enjoyable.
